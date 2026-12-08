@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pSgZ3W0ti3MEkJ0HPq0lWXHa6myg5n8CTQSAy7nRe/o='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <title>千川授权回调</title>
+  <style>
+    body { margin: 0; background: #f3f6f9; color: #162536; font: 1rem/1.6 system-ui, sans-serif; }
+    main { max-width: 38rem; margin: clamp(1rem, 8vh, 5rem) auto; padding: clamp(1rem, 5vw, 2rem); background: #fff; border-radius: 1rem; }
+    h1 { margin: 0; font-size: 1.8rem; }
+    code { display: block; padding: .65rem .8rem; background: #eef4fa; border-radius: .5rem; overflow-wrap: anywhere; user-select: all; }
+    #auth-code { font-size: clamp(1.35rem, 5vw, 2rem); }
+    button { margin-top: .8rem; border: 0; border-radius: .5rem; padding: .6rem 1.2rem; background: #1354a3; color: #fff; font: inherit; cursor: pointer; }
+    [role="status"] { margin-inline-start: .5rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>千川授权回调</h1>
+    <p id="empty">这是千川授权回调页，正常打开为空</p>
+    <section id="code-panel" hidden aria-label="一次性授权码">
+      <p>10 分钟内把这串码发给 CSO（飞书私聊），不要截图 Secret，也不要截图本回调页。</p>
+      <code id="auth-code"></code>
+      <button id="copy" type="button">复制</button><span id="copy-status" role="status"></span>
+    </section>
+    <section id="state-panel" hidden aria-label="状态参数">
+      <p>状态参数（state，仅供核对，不用发送）</p>
+      <code id="state"></code>
+    </section>
+  </main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const authCode = params.get('auth_code');
+    const state = params.get('state');
+    const authCodeField = document.getElementById('auth-code');
+
+    if (params.has('auth_code') || params.has('state')) {
+      history.replaceState(null, '', location.pathname);
+    }
+    if (authCode || state) {
+      document.getElementById('empty').hidden = true;
+    }
+    if (authCode) {
+      authCodeField.textContent = authCode;
+      document.getElementById('code-panel').hidden = false;
+      document.getElementById('copy').addEventListener('click', async () => {
+        const status = document.getElementById('copy-status');
+        try {
+          await navigator.clipboard.writeText(authCode);
+          status.textContent = '已复制授权码';
+        } catch {
+          const selection = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(authCodeField);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          status.textContent = '无法自动复制，请手动复制已选中的授权码';
+        }
+      });
+    }
+    if (state) {
+      document.getElementById('state').textContent = state;
+      document.getElementById('state-panel').hidden = false;
+    }
+  </script>
+</body>
+</html>
